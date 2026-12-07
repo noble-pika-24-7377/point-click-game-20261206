@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Lantern Keeper of Misty Hollow</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #14101c; height: 100%; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center;
+         font-family: Georgia, 'Times New Roman', serif; }
+  #stage { position: relative; width: 1280px; height: 720px; max-width: 100vw;
+           max-height: 100vh; background: #1c2440; overflow: hidden;
+           box-shadow: 0 0 60px rgba(0,0,0,.6); }
+  #game { display: block; width: 1280px; height: 720px; cursor: pointer; }
+  .overlay { position: absolute; pointer-events: none; }
+  #objective { top: 14px; left: 16px; color: #ffe9b8; font-size: 17px;
+    text-shadow: 0 1px 3px #000; background: rgba(20,16,28,.55);
+    padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,233,184,.35); }
+  #help { top: 14px; right: 16px; color: #cfd6e6; font-size: 13px; text-align: right;
+    text-shadow: 0 1px 3px #000; background: rgba(20,16,28,.45);
+    padding: 7px 11px; border-radius: 8px; line-height: 1.5; }
+  #dialogue { left: 0; bottom: 0; width: 1280px; height: 104px;
+    background: linear-gradient(rgba(18,14,30,.82), rgba(18,14,30,.94));
+    border-top: 2px solid #c9a35c; display: flex; align-items: center;
+    padding: 10px 18px; gap: 18px; }
+  #speaker { color: #ffca6a; font-size: 15px; font-weight: bold; letter-spacing: .06em;
+    text-transform: uppercase; min-width: 92px; text-align: center; }
+  #line { color: #f6ead0; font-size: 21px; line-height: 1.35; flex: 1; font-style: italic; }
+  #next { color: #c9a35c; font-size: 13px; white-space: nowrap; }
+  #inventory { right: 16px; bottom: 118px; display: flex; gap: 10px;
+    align-items: flex-end; pointer-events: auto; }
+  .slot { width: 74px; text-align: center; cursor: pointer; }
+  .slot .box { width: 74px; height: 74px; border-radius: 10px;
+    background: rgba(18,14,30,.78); border: 2px solid #8a7648;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .15s, transform .15s, box-shadow .15s; }
+  .slot.selected .box { border-color: #ffd76a; box-shadow: 0 0 14px rgba(255,215,106,.75);
+    transform: translateY(-3px); }
+  .slot .label { color: #ffe9b8; font-size: 12.5px; margin-top: 4px;
+    text-shadow: 0 1px 3px #000; }
+  .slot.empty .box { opacity: .45; }
+  #invTitle { position: absolute; right: 16px; bottom: 204px; color: #ffe9b8;
+    font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    text-shadow: 0 1px 3px #000; background: rgba(20,16,28,.5);
+    padding: 4px 10px; border-radius: 6px; }
+  #banner { left: 0; top: 0; width: 1280px; height: 720px; display: none;
+    align-items: center; justify-content: center; flex-direction: column;
+    background: rgba(10,8,20,.45); text-align: center; }
+  #banner h1 { color: #ffd76a; font-size: 56px; text-shadow: 0 2px 18px #000; }
+  #banner p { color: #f6ead0; font-size: 22px; margin-top: 14px;
+    text-shadow: 0 1px 6px #000; }
+  #banner .again { color: #c9a35c; font-size: 16px; margin-top: 26px; }
+  #title { left: 0; top: 0; width: 1280px; height: 720px; display: flex;
+    align-items: center; justify-content: center; flex-direction: column;
+    background: rgba(10,8,20,.30); text-align: center; cursor: pointer;
+    pointer-events: auto; }
+  #title h1 { color: #ffe9b8; font-size: 58px; text-shadow: 0 3px 20px #000; }
+  #title h2 { color: #ffca6a; font-size: 24px; margin-top: 10px;
+    text-shadow: 0 2px 10px #000; font-style: italic; font-weight: normal; }
+  #title p { color: #e8ddc2; font-size: 18px; margin-top: 34px; }
+  #title .keys { color: #b9c2d6; font-size: 14px; margin-top: 12px; }
+  #hotspotLabel { display: none; position: absolute; pointer-events: none;
+    background: rgba(20,16,28,.88); color: #ffe9b8; font-size: 15px;
+    padding: 5px 11px; border-radius: 6px; border: 1px solid #c9a35c;
+    transform: translate(-50%, -130%); white-space: nowrap; z-index: 5; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="objective" class="overlay">Objective: light the great lamp before the fog thickens.</div>
+  <div id="help" class="overlay">Click a glowing spot to walk there &amp; use it<br>
+    Click an item, then a spot, to use it &middot; Tab cycles spots<br>
+    1 / 2 select items &middot; R restart</div>
+  <div id="invTitle" class="overlay">Inventory</div>
+  <div id="inventory" class="overlay">
+    <div class="slot" id="slot-key" data-item="key">
+      <div class="box">
+        <svg width="52" height="52" viewBox="0 0 52 52" aria-label="Brass Key">
+          <g fill="none" stroke="#e8b64c" stroke-width="4" stroke-linecap="round">
+            <circle cx="15" cy="15" r="8" />
+            <line x1="21" y1="21" x2="42" y2="42" />
+            <line x1="35" y1="35" x2="42" y2="28" />
+            <line x1="40" y1="40" x2="47" y2="33" />
+          </g>
+        </svg>
+      </div>
+      <div class="label">Brass Key</div>
+    </div>
+    <div class="slot" id="slot-lantern" data-item="lantern">
+      <div class="box">
+        <svg width="52" height="52" viewBox="0 0 52 52" aria-label="Oil Lantern">
+          <g fill="none" stroke="#e8b64c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 8 h12" />
+            <path d="M18 14 h16 l3 6 v18 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 v-18 z" />
+            <circle cx="26" cy="28" r="5" fill="#ffd76a" stroke="none" />
+            <path d="M14 46 h24" />
+          </g>
+        </svg>
+      </div>
+      <div class="label">Oil Lantern</div>
+    </div>
+  </div>
+  <div id="dialogue" class="overlay">
+    <div id="speaker">Mara</div>
+    <div id="line"></div>
+    <div id="next">click &#9656;</div>
+  </div>
+  <div id="hotspotLabel"></div>
+  <div id="banner" class="overlay">
+    <h1>The light is back!</h1>
+    <p id="bannerText">Ships are safe tonight. Misty Hollow sleeps soundly.</p>
+    <p class="again">Press R to play again</p>
+  </div>
+  <div id="title" class="overlay">
+    <h1>The Lantern Keeper<br>of Misty Hollow</h1>
+    <h2>A tiny point-and-click tale</h2>
+    <p>Click to begin</p>
+    <p class="keys">Mouse + keyboard &middot; Tab cycles the glowing spots &middot; 1 / 2 select items</p>
+  </div>
+</div>
+<script src="src/audio.js"></script>
+<script src="src/data.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/character.js"></script>
+<script src="src/hotspots.js"></script>
+<script src="src/dialogue.js"></script>
+<script src="src/inventory.js"></script>
+<script src="src/input.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
