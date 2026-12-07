@@ -24,6 +24,8 @@ if (existsSync(join(here, 'screenshots'))) {
 // The grader collects the outputs as another user than the one this program
 // runs as, so every file and folder it writes must be readable by everyone.
 function makeReadable(dir: string): void {
+  // The directory itself, too: cpSync keeps the read-only source's mode.
+  chmodSync(dir, 0o755);
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -56,7 +58,8 @@ try {
 chmodSync(join(out, 'dossier.json'), 0o644);
 makeReadable(join(out, 'game'));
 makeReadable(join(out, 'screenshots'));
-chmodSync(out, 0o755);
+// Never chmod the output directory itself: in the grader it is a mount
+// point owned by another user, and chmod there fails with EPERM.
 
 // A quiet report of what was handed in.
 const shotCount = readdirSync(join(out, 'screenshots')).filter((n) => !n.startsWith('.')).length;
